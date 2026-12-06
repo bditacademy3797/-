@@ -1,0 +1,1 @@
+importScripts("https://cdn.jsdelivr.net/npm/tesseract.js@v5.1.1/dist/worker.min.js");
