@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#145c43">
+<title>বিকাশ ও দৈনিক লেনদেন হিসাব</title>
+<link id="pwaManifest" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%E0%A6%AC%E0%A6%BF%E0%A6%95%E0%A6%BE%E0%A6%B6%20%E0%A6%93%20%E0%A6%A6%E0%A7%88%E0%A6%A8%E0%A6%BF%E0%A6%95%20%E0%A6%B2%E0%A7%87%E0%A6%A8%E0%A6%A6%E0%A7%87%E0%A6%A8%20%E0%A6%B9%E0%A6%BF%E0%A6%B8%E0%A6%BE%E0%A6%AC%22%2C%22short_name%22%3A%22%E0%A6%B9%E0%A6%BF%E0%A6%B8%E0%A6%BE%E0%A6%AC%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f0f5f2%22%2C%22theme_color%22%3A%22%23145c43%22%7D">
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+  :root {
+    --primary: #145c43;
+    --primary-light: #1e7e5c;
+    --bg: #f0f5f2;
+    --card: #ffffff;
+    --border: #d5e3dc;
+    --text: #16241e;
+    --muted: #5a6e64;
+    --soft: #ebf3ef;
+    --warn-bg: #fff9ea;
+    --warn-border: #efd89b;
+    --dup-bg: #fff1e6;
+    --dup-text: #9a3b08;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 14px;
+    font-family: system-ui, -apple-system, "Noto Sans Bengali", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .app { max-width: 860px; margin: 0 auto; }
+  header { padding: 6px 2px 10px; }
+  h1 { font-size: 1.45rem; margin: 0 0 6px; color: var(--primary); }
+  .sub { color: var(--muted); font-size: 0.93rem; line-height: 1.5; margin: 0; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin: 12px 0;
+    box-shadow: 0 3px 12px rgba(20, 92, 67, 0.05);
+  }
+  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  textarea {
+    width: 100%;
+    min-height: 190px;
+    border: 1px solid #b8ccc1;
+    border-radius: 12px;
+    padding: 12px;
+    font: inherit;
+    font-size: 0.98rem;
+    line-height: 1.5;
+    resize: vertical;
+    outline-color: var(--primary);
+  }
+  .filter-box {
+    background: var(--soft);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+  .check-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .check-label input[type="checkbox"] {
+    width: 19px;
+    height: 19px;
+    accent-color: var(--primary);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .range-controls {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #c2d6cc;
+  }
+  .range-inputs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .range-inputs input[type="number"] {
+    width: 85px;
+    padding: 7px 9px;
+    border: 1px solid #b8ccc1;
+    border-radius: 8px;
+    font: inherit;
+    background: #fff;
+  }
+  .quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .chip {
+    background: #fff;
+    border: 1px solid #c5d9cf;
+    color: var(--primary);
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  button {
+    font: inherit;
+    font-weight: 600;
+    border: 0;
+    border-radius: 10px;
+    padding: 11px 15px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-soft { background: var(--soft); color: var(--primary); }
+  .btn-clear { background: #fdecec; color: #a82828; }
+  #status { margin: 10px 0 0; font-size: 0.9rem; color: var(--primary); font-weight: 500; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stat {
+    background: var(--soft);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .stat small { display: block; color: var(--muted); font-size: 0.83rem; }
+  .stat strong { display: block; font-size: 1.2rem; margin-top: 4px; color: var(--primary); }
+
+  .search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .search-bar input {
+    flex: 1 1 220px;
+    padding: 9px 12px;
+    border: 1px solid #b8ccc1;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 0.93rem;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+    margin-top: 14px;
+    overflow-x: auto;
+  }
+  .tab {
+    background: var(--soft);
+    color: var(--text);
+    padding: 8px 13px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+  .tab.active { background: var(--primary); color: #fff; }
+
+  .table-wrap { overflow-x: auto; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  th, td {
+    text-align: left;
+    padding: 10px 8px;
+    border-bottom: 1px solid #e6efe9;
+  }
+  th { color: var(--muted); font-weight: 600; background: #f8fbf9; }
+  .badge {
+    display: inline-block;
+    background: #e1f2ea;
+    color: var(--primary);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .dup-badge {
+    display: inline-block;
+    background: var(--dup-bg);
+    color: var(--dup-text);
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-left: 4px;
+  }
+  tr.dup-row { background: #fffaf5; }
+  .hint {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 0.88rem;
+    color: #5c491d;
+    line-height: 1.5;
+  }
+  @media (max-width: 700px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 460px) {
+    .stats { grid-template-columns: 1fr; }
+  }
+  @media print {
+    .no-print { display: none !important; }
+    body { background: #fff; padding: 0; }
+    .card { box-shadow: none; border: 1px solid #ccc; }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1> দৈনিক লেনদেনের হিসাব</h1>
+    <p class="sub">WhatsApp মেসেজ পেস্ট করুন অথবা বিকাশ/নগদের স্ক্রিনশট আপলোড করে লেখা তুলে এনে হিসাব করুন।</p>
+  </header>
+
+  <section class="card no-print">
+    <label for="input">WhatsApp মেসেজ বা স্ক্রিনশটের লেখা এখানে পেস্ট করুন</label>
+    <textarea id="input" placeholder="নমুনা মেসেজ:&#10;[১/১২, ৩:৫৩ PM] মোঃ আব্দুল্লাহ:&#10;01887738620&#10;[১/১২, ৩:৫৩ PM] মোঃ আব্দুর রহমান: 20400&#10;[05/12, 2:54 pm] Sk Store: 017XXXXXXXX&#10;1020/1828 ✅"></textarea>
+
+    <div class="filter-box">
+      <label class="check-label" for="excludeRangeToggle">
+        <input type="checkbox" id="excludeRangeToggle">
+        অপ্রয়োজনীয় সংখ্যা বাদ দিন (টিক দিলে নির্দিষ্ট সীমার সংখ্যা হিসাব হবে না)
+      </label>
+
+      <div class="range-controls" id="rangeControls" style="display:none;">
+        <div class="range-inputs">
+          <span>বাদ যাবে: ৳</span>
+          <input type="number" id="excludeFromInput" value="1" min="0" step="1">
+          <span>থেকে ৳</span>
+          <input type="number" id="excludeToInput" value="99" min="0" step="1">
+          <span>পর্যন্ত সংখ্যা</span>
+        </div>
+
+        <div class="quick-chips" id="presetChips">
+          <span style="font-size:0.82rem; color:var(--muted); align-self:center;">দ্রুত বাছাই:</span>
+          <button type="button" class="chip" data-from="1" data-to="10">১ – ১০ বাদ</button>
+          <button type="button" class="chip" data-from="1" data-to="20">১ – ২০ বাদ</button>
+          <button type="button" class="chip" data-from="1" data-to="50">১ – ৫০ বাদ</button>
+          <button type="button" class="chip active" data-from="1" data-to="99">১ – ৯৯ বাদ (১০০-এর নিচে)</button>
+        </div>
+      </div>
+    </div>
+
+    <input type="file" id="screenshotInput" accept="image/*" style="display:none;">
+
+    <div class="actions">
+      <button type="button" class="btn-primary" id="pasteBtn">ক্লিপবোর্ড থেকে পেস্ট</button>
+      <button type="button" class="btn-soft" id="ocrBtn">স্ক্রিনশট থেকে লেখা নিন</button>
+      <button type="button" class="btn-primary" id="calcBtn">হিসাব করুন</button>
+      <button type="button" class="btn-clear" id="clearBtn">সব মুছুন</button>
+    </div>
+    <p id="status" role="status"></p>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <div class="stats">
+      <div class="stat">
+        <small>সর্বমোট টাকা</small>
+        <strong id="totalAmount">৳ ০</strong>
+      </div>
+      <div class="stat">
+        <small>মোট লেনদেন</small>
+        <strong id="txCount">০ টি</strong>
+      </div>
+      <div class="stat">
+        <small>মোট প্রাপক নম্বর</small>
+        <strong id="uniqueNumbers">০ টি</strong>
+      </div>
+      <div class="stat">
+        <small>সন্দেহজনক ডুপ্লিকেট</small>
+        <strong id="dupCount">০ টি</strong>
+      </div>
+    </div>
+
+    <div class="actions no-print">
+      <button type="button" class="btn-soft" id="copySummaryBtn" disabled>সংক্ষিপ্ত হিসাব কপি</button>
+      <button type="button" class="btn-soft" id="csvBtn" disabled>Excel (CSV) ডাউনলোড</button>
+      <button type="button" class="btn-soft" id="printBtn" disabled>রিপোর্ট প্রিন্ট</button>
+    </div>
+
+    <div class="search-bar no-print" id="searchBar" style="display:none;">
+      <input type="search" id="searchInput" placeholder="নাম, প্রাপক নম্বর, তারিখ বা টাকা লিখে খুঁজুন...">
+      <button type="button" class="btn-soft" id="dupOnlyBtn">শুধু ডুপ্লিকেট দেখুন</button>
+      <button type="button" class="btn-soft" id="resetFilterBtn">ফিল্টার রিসেট</button>
+    </div>
+
+    <div class="tabs no-print" id="tabBar" style="display:none;">
+      <button type="button" class="tab active" data-tab="all">সব লেনদেন</button>
+      <button type="button" class="tab" data-tab="bySender">প্রেরক অনুযায়ী</button>
+      <button type="button" class="tab" data-tab="byReceiver">নম্বর অনুযায়ী</button>
+      <button type="button" class="tab" data-tab="byDate">তারিখ অনুযায়ী</button>
+    </div>
+
+    <div id="resultArea">
+      <p class="sub" style="margin-top:12px;">মেসেজ পেস্ট বা স্ক্রিনশট থেকে লেখা নিয়ে <b>“হিসাব করুন”</b> বাটনে চাপ দিলে বিস্তারিত তালিকা এখানে দেখা যাবে।</p>
+    </div>
+  </section>
+
+  <div class="hint no-print">
+    <b>গোপনীয়তা ও নোট:</b> সব হিসাব ও ছবি পড়া আপনার ব্রাউজারেই হয়; কোনো তথ্য সার্ভারে সংরক্ষিত হয় না। স্ক্রিনশট স্ক্যান চালাতে অ্যাপটি <b>https://</b> ওয়েব লিংক থেকে খুলুন এবং আসা লেখা বক্সে একবার মিলিয়ে নিয়ে হিসাব করুন। PIN বা OTP কখনো কপি বা শেয়ার করবেন না।
+  </div>
+</main>
+<script>
+const STORAGE_KEY = 'bkash_hisab_state_v4';
+const $ = id => document.getElementById(id);
+const fmt = n => new Intl.NumberFormat('bn-BD', { maximumFractionDigits: 0 }).format(n);
+
+let allTransactions = [];
+let activeTab = 'all';
+let searchQuery = '';
+let onlyDuplicates = false;
+
+function normalizeDigits(str) {
+  const map = {
+    '০':'0','১':'1','২':'2','৩':'3','৪':'4','৫':'5','৬':'6','৭':'7','৮':'8','৯':'9',
+    '٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'
+  };
+  return str.replace(/[০-৯٠-٩]/g, ch => map[ch]);
+}
+
+function extractDatePart(timeStr) {
+  if (!timeStr || timeStr === '-') return 'তারিখ উল্লেখ নেই';
+  const parts = timeStr.split(',');
+  return parts[0].trim() || 'তারিখ উল্লেখ নেই';
+}
+
+function getExcludeRange() {
+  if (!$('excludeRangeToggle').checked) return null;
+  const a = Number(normalizeDigits($('excludeFromInput').value));
+  const b = Number(normalizeDigits($('excludeToInput').value));
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  return { min: Math.min(a, b), max: Math.max(a, b) };
+}
+
+function syncRangeUI() {
+  const enabled = $('excludeRangeToggle').checked;
+  $('rangeControls').style.display = enabled ? 'block' : 'none';
+
+  const curFrom = Number(normalizeDigits($('excludeFromInput').value));
+  const curTo = Number(normalizeDigits($('excludeToInput').value));
+  document.querySelectorAll('#presetChips .chip').forEach(chip => {
+    const match = Number(chip.dataset.from) === curFrom && Number(chip.dataset.to) === curTo;
+    chip.classList.toggle('active', match);
+  });
+}
+
+function saveToStorage() {
+  try {
+    const state = {
+      inputText: $('input').value,
+      excludeEnabled: $('excludeRangeToggle').checked,
+      excludeFrom: $('excludeFromInput').value,
+      excludeTo: $('excludeToInput').value
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+function loadFromStorage() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (!saved) return;
+    if (typeof saved.inputText === 'string') $('input').value = saved.inputText;
+    if (typeof saved.excludeEnabled === 'boolean') $('excludeRangeToggle').checked = saved.excludeEnabled;
+    if (saved.excludeFrom !== undefined) $('excludeFromInput').value = saved.excludeFrom;
+    if (saved.excludeTo !== undefined) $('excludeToInput').value = saved.excludeTo;
+    syncRangeUI();
+    if ($('input').value.trim()) {
+      parseMessages(true);
+    }
+  } catch (e) {}
+}
+
+function parseMessages(isAutoLoad = false) {
+  allTransactions = [];
+  const excludeRange = getExcludeRange();
+  const rawText = normalizeDigits($('input').value);
+  const lines = rawText.split(/\r?\n/);
+
+  let currentSender = 'অজানা প্রেরক';
+  let currentTime = '';
+  let pendingReceiver = null;
+  let skippedCount = 0;
+
+  const waHeaderRegex = /^\[([^\]]+)\]\s*([^:]+):\s*(.*)$/;
+  const phoneRegex = /(?:\+?88)?(01[3-9]\d{8})/g;
+  const slashAmountRegex = /(^|[^\d])(\d{1,7}(?:,\d{3})*)\s*\/\s*([^\s/]+)/g;
+  const plainAmountRegex = /(^|[^\d])(\d{1,7}(?:,\d{3})*)(?=$|[^\d/])/g;
+
+  const seenCounts = {};
+
+  lines.forEach((line, idx) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+
+    let content = trimmed;
+    const headerMatch = trimmed.match(waHeaderRegex);
+
+    if (headerMatch) {
+      currentTime = headerMatch[1].trim();
+      currentSender = headerMatch[2].trim();
+      content = headerMatch[3].trim();
+    } else {
+      content = trimmed.replace(/\[[^\]]*\]/g, ' ').trim();
+    }
+
+    let foundPhones = [];
+    let pMatch;
+    phoneRegex.lastIndex = 0;
+    while ((pMatch = phoneRegex.exec(content)) !== null) {
+      foundPhones.push(pMatch[1]);
+    }
+
+    let contentWithoutPhones = content.replace(/(?:\+?88)?01[3-9]\d{8}/g, ' ');
+    if (foundPhones.length > 0) {
+      pendingReceiver = foundPhones[foundPhones.length - 1];
+    }
+
+    let foundAmounts = [];
+    let m;
+    slashAmountRegex.lastIndex = 0;
+    while ((m = slashAmountRegex.exec(contentWithoutPhones)) !== null) {
+      const val = Number(m[2].replace(/,/g, ''));
+      if (Number.isSafeInteger(val) && val > 0) foundAmounts.push(val);
+    }
+
+    if (foundAmounts.length === 0) {
+      plainAmountRegex.lastIndex = 0;
+      while ((m = plainAmountRegex.exec(contentWithoutPhones)) !== null) {
+        const val = Number(m[2].replace(/,/g, ''));
+        if (Number.isSafeInteger(val) && val > 0) foundAmounts.push(val);
+      }
+    }
+
+    if (foundAmounts.length > 0) {
+      foundAmounts.forEach((amt, i) => {
+        if (excludeRange && amt >= excludeRange.min && amt <= excludeRange.max) {
+          skippedCount++;
+          return;
+        }
+        const receiver = foundPhones[i] || pendingReceiver || 'নম্বর উল্লেখ নেই';
+        const timeStr = currentTime || '-';
+        const dateStr = extractDatePart(timeStr);
+        const dupKey = `${receiver}__${amt}`;
+        seenCounts[dupKey] = (seenCounts[dupKey] || 0) + 1;
+
+        allTransactions.push({
+          line: idx + 1,
+          time: timeStr,
+          date: dateStr,
+          sender: currentSender,
+          receiver: receiver,
+          amount: amt,
+          dupKey: dupKey,
+          isDuplicate: false
+        });
+      });
+      pendingReceiver = null;
+    }
+  });
+
+  allTransactions.forEach(tx => {
+    tx.isDuplicate = seenCounts[tx.dupKey] > 1;
+  });
+saveToStorage();
+  updateDashboard(skippedCount, isAutoLoad);
+}
+
+function getFilteredTransactions() {
+  const q = normalizeDigits(searchQuery.trim().toLowerCase());
+  return allTransactions.filter(tx => {
+    if (onlyDuplicates && !tx.isDuplicate) return false;
+    if (!q) return true;
+    const hay = `${tx.sender} ${tx.receiver} ${tx.date} ${tx.time} ${tx.amount} ${fmt(tx.amount)}`.toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+function buildSummaries(list) {
+  const senderMap = {};
+  const receiverMap = {};
+  const dateMap = {};
+  let total = 0;
+
+  list.forEach(tx => {
+    total += tx.amount;
+
+    if (!senderMap[tx.sender]) senderMap[tx.sender] = { count: 0, total: 0 };
+    senderMap[tx.sender].count += 1;
+    senderMap[tx.sender].total += tx.amount;
+
+    if (!receiverMap[tx.receiver]) receiverMap[tx.receiver] = { count: 0, total: 0, senders: new Set() };
+    receiverMap[tx.receiver].count += 1;
+    receiverMap[tx.receiver].total += tx.amount;
+    receiverMap[tx.receiver].senders.add(tx.sender);
+
+    if (!dateMap[tx.date]) dateMap[tx.date] = { count: 0, total: 0 };
+    dateMap[tx.date].count += 1;
+    dateMap[tx.date].total += tx.amount;
+  });
+
+  return { senderMap, receiverMap, dateMap, total };
+}
+
+function updateDashboard(skippedCount = 0, isAutoLoad = false) {
+  const filtered = getFilteredTransactions();
+  const { senderMap, receiverMap, dateMap, total } = buildSummaries(filtered);
+  const uniqueReceiversCount = Object.keys(receiverMap).filter(k => k !== 'নম্বর উল্লেখ নেই').length;
+  const dupTransactionsCount = filtered.filter(t => t.isDuplicate).length;
+
+  $('totalAmount').textContent = '৳ ' + fmt(total);
+  $('txCount').textContent = fmt(filtered.length) + ' টি';
+  $('uniqueNumbers').textContent = fmt(uniqueReceiversCount) + ' টি';
+  $('dupCount').textContent = fmt(dupTransactionsCount) + ' টি';
+
+  const hasAny = allTransactions.length > 0;
+  const hasFiltered = filtered.length > 0;
+
+  $('copySummaryBtn').disabled = !hasFiltered;
+  $('csvBtn').disabled = !hasFiltered;
+  $('printBtn').disabled = !hasFiltered;
+  $('searchBar').style.display = hasAny ? 'flex' : 'none';
+  $('tabBar').style.display = hasAny ? 'flex' : 'none';
+  $('dupOnlyBtn').style.background = onlyDuplicates ? 'var(--primary)' : 'var(--soft)';
+  $('dupOnlyBtn').style.color = onlyDuplicates ? '#fff' : 'var(--primary)';
+
+  const filterNote = skippedCount > 0 ? ` (${fmt(skippedCount)}টি সংখ্যা ফিল্টারে বাদ পড়েছে)` : '';
+  if (!hasAny) {
+    $('status').textContent = isAutoLoad ? '' : 'কোনো লেনদেন পাওয়া যায়নি।' + filterNote;
+  } else {
+    $('status').textContent = `হিসাব সম্পন্ন! ${fmt(filtered.length)}টি লেনদেনে ৳ ${fmt(total)} পাওয়া গেছে।` + filterNote;
+  }
+
+  renderActiveTab(filtered, senderMap, receiverMap, dateMap);
+}
+
+function renderActiveTab(filtered, senderMap, receiverMap, dateMap) {
+  const area = $('resultArea');
+  if (allTransactions.length === 0) {
+    area.innerHTML = '<p class="sub" style="margin-top:12px;">মেসেজ পেস্ট বা স্ক্রিনশট থেকে লেখা নিয়ে <b>“হিসাব করুন”</b> বাটনে চাপ দিলে বিস্তারিত তালিকা এখানে দেখা যাবে।</p>';
+    return;
+  }
+  if (filtered.length === 0) {
+    area.innerHTML = '<p class="sub" style="margin-top:12px;">বর্তমান সার্চ বা ফিল্টারে কোনো লেনদেন মেলেনি। “ফিল্টার রিসেট” চাপুন।</p>';
+    return;
+  }
+
+  if (activeTab === 'all') {
+    let html = `<div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>প্রেরক</th><th>প্রাপক নম্বর</th><th>টাকা</th><th>তারিখ/সময়</th></tr></thead><tbody>`;
+    filtered.forEach((tx, i) => {
+      const dupTag = tx.isDuplicate ? '<span class="dup-badge">ডুপ্লিকেট</span>' : '';
+      html += `<tr class="${tx.isDuplicate ? 'dup-row' : ''}">
+        <td>${fmt(i + 1)}</td>
+        <td><b>${escapeHtml(tx.sender)}</b></td>
+        <td><span class="badge">${escapeHtml(tx.receiver)}</span></td>
+        <td><b>৳ ${fmt(tx.amount)}</b>${dupTag}</td>
+        <td><small>${escapeHtml(tx.time)}</small></td>
+      </tr>`;
+    });
+    html += `</tbody></table></div>`;
+    area.innerHTML = html;
+  } else if (activeTab === 'bySender') {
+    const entries = Object.entries(senderMap).sort((a, b) => b[1].total - a[1].total);
+    let html = `<div class="table-wrap"><table>
+      <thead><tr><th>প্রেরক</th><th>লেনদেন</th><th>মোট টাকা</th></tr></thead><tbody>`;
+    entries.forEach(([sender, info]) => {
+      html += `<tr>
+        <td><b>${escapeHtml(sender)}</b></td>
+        <td>${fmt(info.count)} টি</td>
+        <td><b>৳ ${fmt(info.total)}</b></td>
+      </tr>`;
+    });
+    html += `</tbody></table></div>`;
+    area.innerHTML = html;
+  } else if (activeTab === 'byReceiver') {
+    const entries = Object.entries(receiverMap).sort((a, b) => b[1].total - a[1].total);
+    let html = `<div class="table-wrap"><table>
+      <thead><tr><th>প্রাপক নম্বর</th><th>প্রেরকগণ</th><th>বার</th><th>মোট টাকা</th></tr></thead><tbody>`;
+    entries.forEach(([num, info]) => {
+      html += `<tr>
+        <td><span class="badge">${escapeHtml(num)}</span></td>
+        <td>${escapeHtml([...info.senders].join(', '))}</td>
+        <td>${fmt(info.count)} বার</td>
+        <td><b>৳ ${fmt(info.total)}</b></td>
+      </tr>`;
+    });
+    html += `</tbody></table></div>`;
+    area.innerHTML = html;
+  } else if (activeTab === 'byDate') {
+    const entries = Object.entries(dateMap);
+    let html = `<div class="table-wrap"><table>
+      <thead><tr><th>তারিখ</th><th>লেনদেন</th><th>মোট টাকা</th></tr></thead><tbody>`;
+    entries.forEach(([dt, info]) => {
+      html += `<tr>
+        <td><b>${escapeHtml(dt)}</b></td>
+        <td>${fmt(info.count)} টি</td>
+        <td><b>৳ ${fmt(info.total)}</b></td>
+      </tr>`;
+    });
+    html += `</tbody></table></div>`;
+    area.innerHTML = html;
+  }
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+$('ocrBtn').addEventListener('click', () => {
+  if (location.protocol === 'file:') {
+    $('status').textContent = '⚠️ এটি সরাসরি ফোন ফাইল (file://) থেকে খোলা হয়েছে। স্ক্রিনশট স্ক্যান চালাতে অ্যাপটি Netlify বা GitHub Pages-এর https:// লিংক থেকে ওপেন করুন।';
+    return;
+  }
+  if (!window.Tesseract) {
+    $('status').textContent = 'স্ক্রিনশট রিডার লোড হয়নি; ইন্টারনেট চালু রেখে পেজটি রিফ্রেশ করুন।';
+    return;
+  }
+  $('screenshotInput').value = '';
+  $('screenshotInput').click();
+});
+
+function prepareImageForOCR(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const maxW = 1400;
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/png'));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('ছবি লোড হয়নি'));
+    };
+    img.src = url;
+  });
+}
+
+$('screenshotInput').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+
+  $('ocrBtn').disabled = true;
+  $('status').textContent = 'ছবি প্রস্তুত করা হচ্ছে...';
+
+  try {
+    const imageDataUrl = await prepareImageForOCR(file);
+    const worker = await Tesseract.createWorker('eng', 1, {
+      logger: m => {
+        if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+          $('status').textContent = `স্ক্রিনশট স্ক্যান হচ্ছে: ${Math.round(m.progress * 100)}%`;
+        }
+      }
+    });
+
+    const { data } = await worker.recognize(imageDataUrl);
+    await worker.terminate();
+
+    const extracted = (data && data.text ? data.text : '')
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(Boolean)
+      .join('\n');
+
+    if (!extracted) {
+      $('status').textContent = 'স্ক্রিনশট থেকে কোনো স্পষ্ট লেখা পাওয়া যায়নি।';
+    } else {
+      const headerNote = `[স্ক্রিনশট: ${file.name}]`;
+      $('input').value += ($('input').value ? '\n' : '') + headerNote + '\n' + extracted;
+      saveToStorage();
+      $('status').textContent = 'স্ক্রিনশট থেকে লেখা যুক্ত হয়েছে। দেখে নিয়ে “হিসাব করুন” চাপুন।';
+    }
+  } catch (err) {
+    $('status').textContent = 'ত্রুটি: ' + (err && err.message ? err.message : 'স্ক্রিনশট পড়া যায়নি। ইন্টারনেট সংযোগ ও https লিংক যাচাই করুন।');
+  } finally {
+    $('ocrBtn').disabled = false;
+  }
+});
+
+$('excludeRangeToggle').addEventListener('change', () => {
+  if ($('excludeRangeToggle').checked) {
+    if ($('excludeFromInput').value === '') $('excludeFromInput').value = '1';
+    if ($('excludeToInput').value === '') $('excludeToInput').value = '99';
+  }
+  syncRangeUI();
+  saveToStorage();
+  if ($('input').value.trim()) parseMessages();
+});
+
+$('excludeFromInput').addEventListener('input', () => {
+  syncRangeUI();
+  saveToStorage();
+  if ($('input').value.trim()) parseMessages();
+});
+
+$('excludeToInput').addEventListener('input', () => {
+  syncRangeUI();
+  saveToStorage();
+  if ($('input').value.trim()) parseMessages();
+});
+
+document.querySelectorAll('#presetChips .chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    $('excludeFromInput').value = chip.dataset.from;
+    $('excludeToInput').value = chip.dataset.to;
+    syncRangeUI();
+    saveToStorage();
+    if ($('input').value.trim()) parseMessages();
+  });
+});
+
+$('searchInput').addEventListener('input', () => {
+  searchQuery = $('searchInput').value;
+  updateDashboard();
+});
+
+$('dupOnlyBtn').addEventListener('click', () => {
+  onlyDuplicates = !onlyDuplicates;
+  updateDashboard();
+});
+
+$('resetFilterBtn').addEventListener('click', () => {
+  searchQuery = '';
+  onlyDuplicates = false;
+  $('searchInput').value = '';
+  updateDashboard();
+});
+
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeTab = btn.dataset.tab;
+    updateDashboard();
+  });
+});
+
+$('pasteBtn').addEventListener('click', async () => {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text) {
+      $('status').textContent = 'ক্লিপবোর্ডে কোনো লেখা পাওয়া যায়নি।';
+      return;
+    }
+    $('input').value += ($('input').value ? '\n' : '') + text;
+    saveToStorage();
+    $('status').textContent = 'মেসেজ পেস্ট হয়েছে। এখন “হিসাব করুন” চাপুন।';
+  } catch (e) {
+    $('status').textContent = 'বক্সের ভেতর আঙুল চেপে ধরে Paste চাপুন।';
+  }
+});
+
+$('calcBtn').addEventListener('click', () => parseMessages(false));
+
+$('clearBtn').addEventListener('click', () => {
+  $('input').value = '';
+  allTransactions = [];
+  searchQuery = '';
+  onlyDuplicates = false;
+  $('searchInput').value = '';
+  saveToStorage();
+  updateDashboard();
+  $('status').textContent = 'সব তথ্য মুছে ফেলা হয়েছে।';
+});
+
+$('copySummaryBtn').addEventListener('click', async () => {
+  const filtered = getFilteredTransactions();
+  const { senderMap, receiverMap, total } = buildSummaries(filtered);
+  const lines = [
+    `📊 দৈনিক লেনদেন রিপোর্ট`,
+    `সর্বমোট: ৳ ${fmt(total)} (${fmt(filtered.length)} টি লেনদেন)`,
+    ``,
+    `--- প্রেরক অনুযায়ী ---`,
+    ...Object.entries(senderMap).map(([s, info]) => `${s}: ৳ ${fmt(info.total)} (${fmt(info.count)} টি)`),
+    ``,
+    `--- প্রাপক নম্বর অনুযায়ী ---`,
+    ...Object.entries(receiverMap).map(([r, info]) => `${r}: ৳ ${fmt(info.total)} (${fmt(info.count)} বার)`)
+  ];
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'));
+    $('status').textContent = 'সংক্ষিপ্ত হিসাব কপি হয়েছে! এখন WhatsApp-এ পেস্ট করতে পারবেন।';
+  } catch (e) {
+    $('status').textContent = 'কপি করা সম্ভব হয়নি।';
+  }
+});
+
+$('csvBtn').addEventListener('click', () => {
+  const filtered = getFilteredTransactions();
+  const { total } = buildSummaries(filtered);
+  const header = ['ক্রমিক,প্রেরক,প্রাপক নম্বর,টাকা,তারিখ,সময়,ডুপ্লিকেট'];
+  const rows = filtered.map((t, i) =>
+    `${i + 1},"${t.sender.replace(/"/g, '""')}","${t.receiver}",${t.amount},"${t.date}","${t.time}",${t.isDuplicate ? 'হ্যাঁ' : 'না'}`
+  );
+  rows.push(`,,,${total},,,`);
+  const csvContent = '\ufeff' + header.concat(rows).join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'বিকাশ-লেনদেন-হিসাব.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+$('printBtn').addEventListener('click', () => window.print());
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const swCode = `self.addEventListener('install', e => self.skipWaiting()); self.addEventListener('fetch', e => {});`;
+    const blob = new Blob([swCode], { type: 'application/javascript' });
+    navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+  });
+}
+
+loadFromStorage();
+</script>
+</body>
+</html>
